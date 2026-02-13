@@ -1,0 +1,11 @@
+﻿@model Mission06_Hendrix.Models.Movie
+
+@{
+    ViewData["Title"] = "Confirmation";
+}
+
+<h2>Movie Added</h2>
+
+<p><strong>@Model.Title</strong> has been added to the collection.</p>
+
+<a asp-controller="Movies" asp-action="Add">Add another movie</a>
