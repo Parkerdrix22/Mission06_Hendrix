@@ -1,12 +1,13 @@
 using Microsoft.EntityFrameworkCore;
-using Mission06_Hendrix.Data;
+using Mission06_Hendrix.Models.Scaffolded;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
-builder.Services.AddDbContext<MovieContext>(options =>
+// Register the scaffolded JoelHiltonContext
+builder.Services.AddDbContext<JoelHiltonContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("MovieConnection")));
 
 var app = builder.Build();
@@ -25,11 +26,8 @@ app.UseRouting();
 
 app.UseAuthorization();
 
-app.MapStaticAssets();
-
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

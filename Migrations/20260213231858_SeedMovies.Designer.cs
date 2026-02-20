@@ -3,13 +3,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Mission06_Hendrix.Data;
+using Mission06_Hendrix.Models.Scaffolded;
 
 #nullable disable
 
 namespace Mission06_Hendrix.Migrations
 {
-    [DbContext(typeof(MovieContext))]
+    [DbContext(typeof(JoelHiltonContext))]
     [Migration("20260213231858_SeedMovies")]
     partial class SeedMovies
     {
@@ -19,7 +19,7 @@ namespace Mission06_Hendrix.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.3");
 
-            modelBuilder.Entity("Mission06_Hendrix.Models.Movie", b =>
+            modelBuilder.Entity("Mission06_Hendrix.Models.Scaffolded.Movie", b =>
                 {
                     b.Property<int>("MovieId")
                         .ValueGeneratedOnAdd()

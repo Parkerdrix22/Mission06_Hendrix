@@ -1,51 +1,179 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Mission06_Hendrix.Data;
-using Mission06_Hendrix.Models;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using Mission06_Hendrix.Models.Scaffolded;
 
 namespace Mission06_Hendrix.Controllers
 {
-    // Controller that handles movie-related pages (adding and viewing movies)
+    // Handles listing, adding, editing, and deleting movies in Joel's collection
     public class MoviesController : Controller
     {
-        // Database context used to access the Movies table
-        private readonly MovieContext _context;
+        private readonly JoelHiltonContext _context;
 
-        // Constructor that receives the database context through dependency injection
-        public MoviesController(MovieContext context)
+        public MoviesController(JoelHiltonContext context)
         {
             _context = context;
         }
 
-        // Displays the Add Movie form
+        // LIST: Shows all movies (Mission 7 requirement)
+        public IActionResult Index()
+        {
+            var movies = _context.Movies
+                .Include(m => m.Category)
+                .OrderBy(m => m.Title)
+                .ToList();
+
+            return View(movies);
+        }
+
+        // GET: Add a movie
         [HttpGet]
         public IActionResult Add()
         {
-            return View(new Movie());
-        }
-
-        // Handles form submission and saves the movie to the database
-        [HttpPost]
-        public IActionResult Add(Movie movie)
-        {
-            // Only save the movie if validation passes
-            if (ModelState.IsValid)
+            var movie = new Movie
             {
-                _context.Movies.Add(movie);   // Add movie to database
-                _context.SaveChanges();       // Commit changes
+                Year = 1888,
+                Edited = 0,
+                CopiedToPlex = 0
+            };
 
-                return View("Confirmation", movie);
-            }
+            PopulateCategoryDropdown(null);
+            PopulateYesNoDropdowns(movie.Edited, movie.CopiedToPlex);
 
-            // If validation fails, reload the form
             return View(movie);
         }
 
-        // Displays all movies stored in the database
-        public IActionResult List()
+        // POST: Add a movie
+        [HttpPost]
+        public IActionResult Add(Movie movie)
         {
-            var movies = _context.Movies.ToList();
-            return View(movies);
+            ValidateRequiredFields(movie);
+
+            if (ModelState.IsValid)
+            {
+                _context.Movies.Add(movie);
+                _context.SaveChanges();
+                return RedirectToAction("Index");
+            }
+
+            PopulateCategoryDropdown(movie.CategoryId);
+            PopulateYesNoDropdowns(movie.Edited, movie.CopiedToPlex);
+
+            return View(movie);
+        }
+
+        // GET: Edit a movie
+        [HttpGet]
+        public IActionResult Edit(int id)
+        {
+            var movie = _context.Movies.FirstOrDefault(m => m.MovieId == id);
+            if (movie == null) return NotFound();
+
+            PopulateCategoryDropdown(movie.CategoryId);
+            PopulateYesNoDropdowns(movie.Edited, movie.CopiedToPlex);
+
+            return View(movie);
+        }
+
+        // POST: Save edited movie
+        [HttpPost]
+        public IActionResult Edit(Movie movie)
+        {
+            ValidateRequiredFields(movie);
+
+            if (ModelState.IsValid)
+            {
+                _context.Movies.Update(movie);
+                _context.SaveChanges();
+                return RedirectToAction("Index");
+            }
+
+            PopulateCategoryDropdown(movie.CategoryId);
+            PopulateYesNoDropdowns(movie.Edited, movie.CopiedToPlex);
+
+            return View(movie);
+        }
+
+        // GET: Delete confirmation page
+        [HttpGet]
+        public IActionResult Delete(int id)
+        {
+            var movie = _context.Movies
+                .Include(m => m.Category)
+                .FirstOrDefault(m => m.MovieId == id);
+
+            if (movie == null) return NotFound();
+
+            return View(movie);
+        }
+
+        // POST: Delete the movie
+        [HttpPost]
+        public IActionResult Delete(Movie movie)
+        {
+            var movieToDelete = _context.Movies.FirstOrDefault(m => m.MovieId == movie.MovieId);
+            if (movieToDelete != null)
+            {
+                _context.Movies.Remove(movieToDelete);
+                _context.SaveChanges();
+            }
+
+            return RedirectToAction("Index");
+        }
+
+        // -------------------------
+        // Helper Methods
+        // -------------------------
+
+        // Validates Mission 7 required fields + year rule
+        private void ValidateRequiredFields(Movie movie)
+        {
+            // Required: Title
+            if (string.IsNullOrWhiteSpace(movie.Title))
+            {
+                ModelState.AddModelError(nameof(movie.Title), "Title is required.");
+            }
+
+            // Required: Year >= 1888
+            if (movie.Year < 1888)
+            {
+                ModelState.AddModelError(nameof(movie.Year), "Year must be 1888 or later.");
+            }
+
+            // Required: Edited (must be 0 or 1)
+            if (movie.Edited != 0 && movie.Edited != 1)
+            {
+                ModelState.AddModelError(nameof(movie.Edited), "Edited is required.");
+            }
+
+            // Required: CopiedToPlex (must be 0 or 1)
+            if (movie.CopiedToPlex != 0 && movie.CopiedToPlex != 1)
+            {
+                ModelState.AddModelError(nameof(movie.CopiedToPlex), "CopiedToPlex is required.");
+            }
+        }
+
+        // Category dropdown using Categories table
+        private void PopulateCategoryDropdown(int? selectedCategoryId)
+        {
+            var categories = _context.Categories
+                .OrderBy(c => c.CategoryName)
+                .ToList();
+
+            ViewBag.Categories = new SelectList(categories, "CategoryId", "CategoryName", selectedCategoryId);
+        }
+
+        // Dropdowns for Edited / CopiedToPlex (0 = No, 1 = Yes)
+        private void PopulateYesNoDropdowns(int editedValue, int copiedToPlexValue)
+        {
+            ViewBag.YesNo = new List<SelectListItem>
+            {
+                new SelectListItem { Text = "No", Value = "0" },
+                new SelectListItem { Text = "Yes", Value = "1" }
+            };
+
+            ViewBag.SelectedEdited = editedValue.ToString();
+            ViewBag.SelectedCopied = copiedToPlexValue.ToString();
         }
     }
 }
-
